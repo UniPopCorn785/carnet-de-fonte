@@ -328,8 +328,28 @@ const el = (tag, attrs={}, ...kids) => {
   return n;
 };
 const today = () => { const d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
-const fmtDate = s => { try { return new Date(s+"T12:00:00").toLocaleDateString("fr-CA",{weekday:"short",day:"numeric",month:"short"}); } catch { return s; } };
-const daysAgo = s => Math.round((new Date(today()+"T12:00:00") - new Date(s+"T12:00:00"))/86400000);
+const isoDate = (s, fallbackId) => {
+  const str = String(s || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  const m1 = str.match(/(\d{4}-\d{2}-\d{2})/);
+  if (m1) return m1[1];
+  const m2 = String(fallbackId || "").match(/^(\d{4}-\d{2}-\d{2})/);
+  if (m2) return m2[1];
+  const d = new Date(str);
+  if (!isNaN(d.getTime())) return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  return str;
+};
+const fmtDate = s => {
+  const norm = isoDate(s);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(norm)) return s || "";
+  const d = new Date(norm+"T12:00:00");
+  return isNaN(d.getTime()) ? (s || "") : d.toLocaleDateString("fr-CA",{weekday:"short",day:"numeric",month:"short"});
+};
+const daysAgo = s => {
+  const norm = isoDate(s);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(norm)) return 0;
+  return Math.round((new Date(today()+"T12:00:00") - new Date(norm+"T12:00:00"))/86400000);
+};
 const num = v => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
 
 /* ---------- Stockage local & config synchro ---------- */
@@ -357,12 +377,15 @@ const store = {
 })();
 
 function normalizeData(raw){
-  const sessions = Array.isArray(raw && raw.sessions) ? raw.sessions.filter(s => s && s.date && s.day && Array.isArray(s.ex)).map(s => ({ ...s, id: s.id || (s.date+"-"+s.day) })) : [];
+  const sessions = Array.isArray(raw && raw.sessions) ? raw.sessions.filter(s => s && s.date && s.day && Array.isArray(s.ex)).map(s => {
+    const d = isoDate(s.date, s.id);
+    return { ...s, date: d, id: s.id || (d+"-"+s.day) };
+  }) : [];
   const targets = {};
   if (raw && Array.isArray(raw.targets)) {
-    raw.targets.forEach(t => { if (t && t.id) targets[t.id] = { ex: t.ex || {}, note: t.note || "", updatedAt: t.updatedAt || null }; });
+    raw.targets.forEach(t => { if (t && t.id) targets[t.id] = { ex: t.ex || {}, note: t.note || "", updatedAt: t.updatedAt ? isoDate(t.updatedAt) : null }; });
   } else if (raw && raw.targets && typeof raw.targets === "object") {
-    Object.entries(raw.targets).forEach(([id, t]) => { targets[id] = { ex: (t && t.ex) || {}, note: (t && t.note) || "", updatedAt: (t && t.updatedAt) || null }; });
+    Object.entries(raw.targets).forEach(([id, t]) => { targets[id] = { ex: (t && t.ex) || {}, note: (t && t.note) || "", updatedAt: (t && t.updatedAt) ? isoDate(t.updatedAt) : null }; });
   }
   const exercises = Array.isArray(raw && raw.exercises) && raw.exercises.length ? raw.exercises : DEFAULT_EX_LIB;
   let mode = "rotation", changedAt = new Date().toISOString(), bw = 83, dbMax = 30;
