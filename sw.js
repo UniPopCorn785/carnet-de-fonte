@@ -1,5 +1,13 @@
-const CACHE = "carnet-de-fonte-v3";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
+const CACHE = "carnet-de-fonte-v4";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./icon.svg",
+  "./assets/hero-push.jpg",
+  "./assets/hero-pull.jpg",
+  "./assets/hero-legs.jpg"
+];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

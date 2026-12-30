@@ -4,8 +4,8 @@
   "description": "Suivi de musculation avec progression intelligente, benchmarks et synchro Google Sheets.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#121413",
-  "theme_color": "#C8372D",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "lang": "fr",
   "icons": [
     {
